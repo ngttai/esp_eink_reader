@@ -1,0 +1,5 @@
+board: metalio_eink4_plus
+chip: esp32s31
+version: 1.0.0
+description: "Metalio E-Ink 4 Plus e-reader (hardware rev 1.4)"
+manufacturer: "Metalio"

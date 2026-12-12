@@ -1,0 +1,11 @@
+dependencies:
+  espressif/cjson:
+    version: "*"
+  # Ask AI: Opus for the Xiaozhi voice chat (the Claw4 phone version; has esp32s31 libraries).
+  espressif/esp_audio_codec:
+    version: "~2.5.0"
+  # USB drive, the version the stock v2.0.83 ships (runs on this board).
+  espressif/esp_tinyusb:
+    version: "==2.4.0"
+  espressif/tinyusb:
+    version: "==0.21.0~2"

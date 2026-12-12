@@ -1,0 +1,13 @@
+menu "esp_reader"
+
+    config ESP_READER_CONSOLE
+        bool "Serial console with test commands"
+        default n
+        help
+            A command line on the USB serial port for development: simulated taps and keys, the texts and
+            a picture of the screen, files written to the books folder of the card, memory figures. The
+            tools in tools/ that drive a device (device_check.py, grab_shots.py, push_books.py) need it.
+            Leave it off in a firmware for others: whoever plugs a cable in could control the device.
+            The log on the USB serial port does not depend on it.
+
+endmenu

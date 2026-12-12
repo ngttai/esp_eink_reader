@@ -1,0 +1,39 @@
+# Peripherals Configuration for Metalio E-Ink 4 Plus (hardware rev 1.4)
+peripherals:
+  # Shared I2C1: TPS65185 0x68, TCA9555 0x20, FT6336U 0x38, BQ27220 0x55, PCF8563 0x51, SC7A20H 0x19.
+  # Stock firmware config.h: I2C_SDA_PIN=GPIO0, I2C_SCL_PIN=GPIO1. Device clocks are set per device
+  # (100 kHz, see io_expander.frequency_hz).
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 1
+      pins:
+        sda: 0
+        scl: 1
+
+  # --- light ---
+  # Front light YX6016N EN/PWM (stock config.h FL_COOL_PIN/FL_WARM_PIN, frontlight.cc: LEDC low speed, TIMER0,
+  # CH0 cool / CH1 warm, 20 kHz, 10 bit). Driven by the ledc_ctrl devices frontlight_cool / frontlight_warm.
+  - name: ledc_frontlight_cool
+    type: ledc
+    config:
+      gpio_num: 6
+      channel: LEDC_CHANNEL_0
+      timer_sel: LEDC_TIMER_0
+      freq_hz: 20000
+      duty: 0
+      duty_resolution: LEDC_TIMER_10_BIT
+      speed_mode: LEDC_LOW_SPEED_MODE
+      output_invert: false
+  - name: ledc_frontlight_warm
+    type: ledc
+    config:
+      gpio_num: 7
+      channel: LEDC_CHANNEL_1
+      timer_sel: LEDC_TIMER_0
+      freq_hz: 20000
+      duty: 0
+      duty_resolution: LEDC_TIMER_10_BIT
+      speed_mode: LEDC_LOW_SPEED_MODE
+      output_invert: false

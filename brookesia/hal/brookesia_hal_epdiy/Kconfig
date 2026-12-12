@@ -1,0 +1,63 @@
+menu "ESP-Brookesia: HAL epdiy (e-paper)"
+    config BROOKESIA_HAL_EPDIY_ENABLE_DISPLAY_DEVICE
+        bool "Register the epdiy display device (PanelIface)"
+        default y
+
+    choice BROOKESIA_HAL_EPDIY_BOARD
+        prompt "EPD board"
+        default BROOKESIA_HAL_EPDIY_BOARD_METALIO_EINK4_PLUS
+        config BROOKESIA_HAL_EPDIY_BOARD_METALIO_EINK4_PLUS
+            bool "Metalio E-Ink 4 Plus (ESP32-S31, ED047TC2/E0470A14-AF, TPS65185)"
+    endchoice
+
+    config BROOKESIA_HAL_EPDIY_INIT_BOARD_DEVICE
+        bool
+        default y
+        select BROOKESIA_HAL_ADAPTOR_ENABLE_SYSTEM_DEVICE
+        select BROOKESIA_HAL_ADAPTOR_SYSTEM_ENABLE_BOARD_INFO_IMPL
+        help
+            Before the panel initializes, call brookesia_hal_board_manager_init_device_by_name() for the
+            Board Manager device below (the brookesia_hal_metalio TCA9555 `io_expander`, which attaches the
+            shared I2C bus) and use its handle. Selects the adaptor system device, which builds the Board
+            Manager wrapper.
+
+    config BROOKESIA_HAL_EPDIY_BOARD_DEVICE_NAME
+        string "Board Manager device of the TCA9555 IO expander"
+        depends on BROOKESIA_HAL_EPDIY_INIT_BOARD_DEVICE
+        default "io_expander"
+
+    choice BROOKESIA_HAL_EPDIY_ROTATION
+        prompt "Logical orientation"
+        default BROOKESIA_HAL_EPDIY_ROTATION_PORTRAIT
+        config BROOKESIA_HAL_EPDIY_ROTATION_PORTRAIT
+            bool "Portrait 684x1216 (stock firmware orientation)"
+        config BROOKESIA_HAL_EPDIY_ROTATION_PORTRAIT_INVERTED
+            bool "Portrait 684x1216, rotated 180 degrees"
+        config BROOKESIA_HAL_EPDIY_ROTATION_LANDSCAPE
+            bool "Landscape 1216x684 (native)"
+    endchoice
+
+    config BROOKESIA_HAL_EPDIY_VCOM_MV
+        int "VCOM (mV)"
+        range 1000 3000
+        default 1200
+        help
+            Default panel VCOM, used until the board sets the per-device calibrated value
+            (read from the BT audio chip by the audio feature) with esp_metalio_panel_set_vcom_mv().
+
+    config BROOKESIA_HAL_EPDIY_TEMPERATURE_C
+        int "Waveform temperature (C)"
+        range 0 50
+        default 25
+        help
+            The bundled waveforms have one 0-50 C range measured at 25 C.
+
+    config BROOKESIA_HAL_EPDIY_FULL_REFRESH_INTERVAL
+        int "Full GC16 refresh after this many partial (DU/GL16) refreshes (0 = never)"
+        range 0 1000
+        default 24
+
+    config BROOKESIA_HAL_EPDIY_ENABLE_DEBUG_LOG
+        bool "Enable debug logs"
+        default n
+endmenu

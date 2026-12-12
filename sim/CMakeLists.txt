@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.16)
+project(esp_reader_sim C CXX)
+set(CMAKE_CXX_STANDARD 20)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(C ${ROOT}/components)
+# LVGL 9.5.0, the firmware's version: the copy an IDF build downloads, else the IDF Component Manager cache.
+# Another copy: cmake -DLVGL_DIR=<path>.
+if(NOT LVGL_DIR)
+    if(EXISTS "${ROOT}/managed_components/lvgl__lvgl/lvgl.h")
+        set(LVGL_DIR "${ROOT}/managed_components/lvgl__lvgl")
+    else()
+        file(GLOB LVGL_FOUND "$ENV{HOME}/.cache/Espressif/ComponentManager/*/lvgl__lvgl_9.5.0_*")
+        if(NOT LVGL_FOUND)
+            message(FATAL_ERROR "LVGL 9.5.0 not found: build the firmware once (idf.py build) or pass -DLVGL_DIR=<path>")
+        endif()
+        list(GET LVGL_FOUND 0 LVGL_DIR)
+    endif()
+endif()
+message(STATUS "LVGL: ${LVGL_DIR}")
+file(GLOB_RECURSE LVGL_SRCS ${LVGL_DIR}/src/*.c)
+add_library(lvgl STATIC ${LVGL_SRCS})
+target_include_directories(lvgl PUBLIC ${LVGL_DIR} ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE=1)
+target_compile_options(lvgl PRIVATE -w)
+
+file(GLOB APP_SRCS ${C}/ui/*.cpp ${C}/ui/*.c ${C}/ui/assets/*.c ${C}/screens/*/*.cpp
+     ${C}/services/books/*.cpp ${C}/services/weather/*.cpp ${C}/services/input/*.cpp ${C}/reader_core/src/*.cpp)
+add_executable(sim main.cpp platform_sim.cpp audit.cpp ${APP_SRCS} ${C}/platform/net/dns_reply.c)
+target_include_directories(sim PRIVATE ${C}/platform/include ${C}/ui/include ${C}/ui/assets ${C}/screens/include
+                           ${C}/services/books ${C}/services/weather ${C}/services/input/include
+                           ${C}/reader_core/include)
+target_compile_options(sim PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-missing-field-initializers)
+target_link_libraries(sim lvgl z m)
+target_compile_definitions(sim PRIVATE LV_LVGL_H_INCLUDE_SIMPLE=1)

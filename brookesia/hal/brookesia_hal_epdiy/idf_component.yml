@@ -1,0 +1,15 @@
+version: "0.2.0"
+description: ESP-Brookesia e-paper display HAL (PanelIface) on epdiy, with the Metalio E-Ink 4 Plus board driver (TPS65185, TCA9555).
+license: "LGPL-3.0-or-later AND Apache-2.0"
+dependencies:
+  idf: ">=6.2"
+  espressif/brookesia_hal_interface:
+    version: ">=0.8.4,<0.9"
+    override_path: ../brookesia_hal_interface
+    require: public
+  espressif/brookesia_hal_adaptor:
+    version: ">=0.8.6,<0.9"
+    override_path: ../brookesia_hal_adaptor
+  brookesia_hal_metalio:
+    version: "*"
+    override_path: ../brookesia_hal_boards/components/metalio/brookesia_hal_metalio

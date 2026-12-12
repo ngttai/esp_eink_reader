@@ -1,0 +1,15 @@
+dependencies:
+  espressif/brookesia_hal_interface:
+    version: "*"
+    override_path: ../../../brookesia/hal/brookesia_hal_interface
+  espressif/brookesia_hal_adaptor:
+    version: "*"
+    override_path: ../../../brookesia/hal/brookesia_hal_adaptor
+  espressif/brookesia_hal_epdiy:
+    version: "*"
+    override_path: ../../../brookesia/hal/brookesia_hal_epdiy
+  espressif/brookesia_hal_boards:
+    version: "*"
+    override_path: ../../../brookesia/hal/brookesia_hal_boards
+  espressif/esp_board_manager:
+    version: ">=0.5.15,<0.6"

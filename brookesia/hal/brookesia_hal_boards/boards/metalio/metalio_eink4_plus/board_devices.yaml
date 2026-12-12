@@ -1,0 +1,299 @@
+# Devices Configuration for Metalio E-Ink 4 Plus (hardware rev 1.4)
+# The EPD panel is registered by brookesia_hal_epdiy as a Brookesia display device plugin (esp_board_manager
+# has no EPD device type); on first acquire it initializes `io_expander`.
+#
+# Each feature adds its device entries in its own block below (keep other blocks unchanged) and its
+# registration code in board_devices_<feature>.cpp (this directory is built with SRC_DIRS).
+# Every device declares `depends_on: [board_boot]`, or `[io_expander]` when it uses I2C1 or the INT line.
+devices:
+  # --- core ---
+  # Boot cleanup (root device): release deep-sleep holds, clear retained GPIO interrupts, reset UHCI.
+  - name: board_boot
+    chip: metalio_board_boot
+    type: custom
+    version: default
+    init_skip: true
+    dependencies:
+      brookesia_hal_metalio:
+        override_path: "${BOARD_PATH}/../../../components/metalio/brookesia_hal_metalio"
+    config:
+      # GPIO0/1 I2C1, GPIO6/7 frontlight, GPIO20..25 SDMMC (stock MetalioSd_ReleaseHold()).
+      hold_release_gpio_mask_low: 0x03F000C3
+      hold_release_gpio_mask_high: 0x0
+      # GPIO2 TCA/accel INT, GPIO3 NT26 SRDY, GPIO5 touch INT; high word: GPIO61 BOOT/USER key.
+      irq_clear_gpio_mask_low: 0x2C
+      irq_clear_gpio_mask_high: 0x20000000
+
+  # TCA9555 IO expander. Custom device instead of `gpio_expander`: see SOURCE.md.
+  # Every device on I2C1 or on the INT line must declare `depends_on: [io_expander]`.
+  # Features set the levels of their own pins (P03 motor, P04 PA, P13, P14...) from their device init
+  # through the io_expander API; they do not edit this entry.
+  - name: io_expander
+    chip: tca9555
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [board_boot]
+    config:
+      i2c_addr: 0x20
+      frequency_hz: 100000
+      int_gpio_num: 2
+      # Safe outputs at the first init after boot: P00..P02 TPS65185 controls=0 (no HV after a warm reset),
+      # P03 motor=0, P04 PA=0, P05 camera/screen power=1 (stock epd_board init; P05=0 while awake drops the
+      # USB link / board, seen on HW 2026-11-27), P12 shared reset=1, P13 power-off pulse=0,
+      # P14 4G/BT/PA rail=1 (stock epd_board init: desired = TP_RST | BT_PA_PWR; "do not reset P14 at boot"
+      # means no power cycle). esp_metalio_power_rail then holds one boot reference.
+      output_mask: 0x1C3F
+      output_levels: 0x1420
+      # Inputs at init: P06, P07 PWR_GOOD, P10 VOL+, P11 VOL-, P15, P16 RTC_INT, P17 POWER. P06/P15 are masked
+      # as outputs during sleep and the TCA9555 keeps that across a deep-sleep wake: back to input (power-on state).
+      input_mask: 0xE3C0
+      # SC7A20H shares the INT line: its INT1 is released at init (stock SilenceSharedInt).
+      accel_i2c_addr: 0x19
+      accel_i2c_addr_alt: 0x18
+    peripherals:
+      - name: i2c_master
+
+  # --- input ---
+  # Keys (one device for the contract names `keys` and `user_key`): VOL+ P10, VOL- P11, POWER P17 (TCA inputs,
+  # active low, levels from the io_expander INT subscriber) and USER/AI on GPIO61 (idle level learned at init).
+  # Also carries the cover virtual keys fed by `touch`. API: brookesia/hal_metalio/board/input_keys.h.
+  # Not initialized at boot: init by name when key events are needed.
+  - name: keys
+    chip: metalio_keys
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander]
+    config:
+      vol_up_pin: 8       # P10
+      vol_down_pin: 9     # P11
+      power_pin: 15       # P17
+      user_gpio_num: 61
+      debounce_ms: 30
+      long_ms: 500        # LONG event
+      hold_ms: 3000       # HOLD event (stock POWER_LONG_PRESS_MS)
+
+  # FT6336U touch (custom, not lcd_touch_i2c: see SOURCE.md). Reset is the shared P12
+  # (esp_metalio_board_pulse_shared_reset, also resets 4G and camera). Applications use display::TouchIface
+  # (device plugin `MetalioTouch` in board_devices_input.cpp, which initializes this device).
+  - name: touch
+    chip: ft6336u
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander, keys]
+    dependencies:
+      espressif/brookesia_hal_interface:
+        version: "*"
+        override_path: "${BOARD_PATH}/../../../../brookesia_hal_interface"
+      espressif/brookesia_hal_adaptor:
+        version: "*"
+        override_path: "${BOARD_PATH}/../../../../brookesia_hal_adaptor"
+    config:
+      i2c_addr: 0x38
+      int_gpio_num: 5
+      reset_on_init: 1    # stock metalio_touch_init() pulses TP_RST first
+      width: 684          # portrait UI (stock map_to_logical)
+      height: 1216
+      rotation: 0         # 0 = PORTRAIT, 2 = PORTRAIT_INVERTED (CONFIG_BROOKESIA_HAL_EPDIY_ROTATION_*); 1/3 landscape: direction not measured yet
+      offset_x: 0         # stock DISPLAY_TOUCH_OFFSET_X/Y
+      offset_y: 0
+      vk_y: 1600          # stock TOUCH_VK_* (raw coordinates, below the panel)
+      vk_tolerance: 30
+      vk_home_x: 100
+      vk_prev_x: 200
+      vk_next_x: 300
+      group_id: "EpdiyDisplay"  # display group of the EPD PanelIface
+
+  # --- power ---
+  # BQ27220 fuel gauge, read only. board_devices_power.cpp also registers the HAL device `MetalioPower`, which
+  # publishes power::BatteryIface from `fuel_gauge` + `charger` (hence the interface/adaptor dependencies).
+  - name: fuel_gauge
+    chip: bq27220
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander]
+    dependencies:
+      espressif/brookesia_hal_interface:
+        version: "*"
+        override_path: "${BOARD_PATH}/../../../../brookesia_hal_interface"
+      espressif/brookesia_hal_adaptor:
+        version: "*"
+        override_path: "${BOARD_PATH}/../../../../brookesia_hal_adaptor"
+    config:
+      i2c_addr: 0x55
+      frequency_hz: 100000
+
+  # Charger (stock name CX25601N, part not confirmed), read only; the only write is the low-battery BATFET
+  # shutdown (REG0x18), as stock. Also owns TCA P13 (power-off pulse): init drives it low as an output.
+  # battery_guard: stock low-battery protection (cut at <= battery_guard_low_mv or 0 % without input power,
+  # after notifying the application for battery_guard_notice_ms); needs the fuel_gauge device.
+  - name: charger
+    chip: cx25601n
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander]
+    config:
+      i2c_addr: 0x6B
+      frequency_hz: 100000
+      battery_guard: 1
+      battery_guard_low_mv: 3100
+      battery_guard_notice_ms: 5000
+
+  # PCF8563 RTC; INT (open drain, active low) on TCA P16, received through the io_expander INT callback.
+  - name: rtc
+    chip: pcf8563
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander]
+    config:
+      i2c_addr: 0x51
+      frequency_hz: 100000
+      int_pin: 14
+
+  # --- storage ---
+  # microSD (FAT32 only: IDF 6.2 FATFS has no exFAT). Standard fs_fat/sdmmc schema; board_devices_storage.cpp
+  # replaces its init/deinit with brookesia_hal_metalio storage (internal-RAM DMA bounce buffer, card ownership
+  # reader / USB MSC / Wi-Fi, raw card for MSC, init without a card). Stock config.h: SDMMC slot 0 IO_MUX,
+  # CLK 24, CMD 25, D0..D3 20..23; no card-detect or write-protect pin. board_boot releases the pad holds.
+  - name: fs_sdcard
+    type: fs_fat
+    sub_type: sdmmc
+    version: default
+    init_skip: true
+    depends_on: [board_boot]
+    config:
+      mount_point: "/sdcard"
+      vfs_config:
+        format_if_mount_failed: false   # Never format the user's card
+        max_files: 12                   # Stock SdCardManager
+        allocation_unit_size: 16384
+      sub_config:
+        slot: SDMMC_HOST_SLOT_0
+        frequency: SDMMC_FREQ_DEFAULT   # 20 MHz (usb-msc spike); SDMMC_FREQ_HIGHSPEED untested
+        bus_width: 4
+        slot_flags: SDMMC_SLOT_FLAG_INTERNAL_PULLUP
+        pins:
+          clk: 24
+          cmd: 25
+          d0: 20
+          d1: 21
+          d2: 22
+          d3: 23
+          d4: -1
+          d5: -1
+          d6: -1
+          d7: -1
+          cd: -1
+          wp: -1
+        ldo_chan_id: -1
+
+  # --- audio ---
+  # BH1098G BT audio chip: AT over UART1 (MCU TX GPIO39 -> chip, RX GPIO38 <- chip, 115200 8N1), duplex I2S slave
+  # (the chip drives BCLK 42 / WS 43; DOUT 44 MCU -> chip, DIN 45 chip -> MCU), amplifier NS4150 on TCA P04
+  # (owned here), supply on the shared rail P14 (esp_metalio_power_rail, no power cycle at boot).
+  # Init reads the panel VCOM from chip slot 470 (read only) and passes it to esp_metalio_panel_set_vcom_mv().
+  # The Brookesia plugin `MetalioBtAudio` (board_devices_audio.cpp) publishes CodecPlayer / CodecRecorder.
+  - name: bt_audio
+    chip: bh1098g
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander]
+    dependencies:
+      brookesia_hal_metalio:
+        override_path: "${BOARD_PATH}/../../../components/metalio/brookesia_hal_metalio"
+      espressif/brookesia_hal_interface:
+        version: "*"
+        override_path: "${BOARD_PATH}/../../../../brookesia_hal_interface"
+      espressif/brookesia_hal_adaptor:
+        version: "*"
+        override_path: "${BOARD_PATH}/../../../../brookesia_hal_adaptor"
+    config:
+      uart_num: 1
+      uart_tx_gpio: 39
+      uart_rx_gpio: 38
+      baud_rate: 115200
+      i2s_num: 0
+      i2s_bclk_gpio: 42
+      i2s_ws_gpio: 43
+      i2s_dout_gpio: 44
+      i2s_din_gpio: 45
+      sample_rate: 16000
+      # 1: drop the P14 boot reference once bt_audio holds its own (needed by `bt reset`).
+      drop_boot_ref: 1
+      # 1: AT+RX=2 / AT+MODE=1 at init (speaker + mic, I2S clock on).
+      set_mode_at_init: 1
+      # 1: AT+RDATA=470 at init, VCOM to the panel (kept at the default when missing or invalid).
+      read_vcom_at_init: 1
+
+  # --- light ---
+  # Front light: two standard ledc_ctrl channels (GPIO6 cool, GPIO7 warm; board_boot releases their deep-sleep
+  # holds), mixed by the custom `frontlight` device. BacklightIface: "MetalioFrontlight" (board_devices_light.cpp).
+  - name: frontlight_cool
+    type: ledc_ctrl
+    version: default
+    init_skip: true
+    depends_on: [board_boot]
+    config:
+      default_percent: 0
+    peripherals:
+      - name: ledc_frontlight_cool
+
+  - name: frontlight_warm
+    type: ledc_ctrl
+    version: default
+    init_skip: true
+    depends_on: [board_boot]
+    config:
+      default_percent: 0
+    peripherals:
+      - name: ledc_frontlight_warm
+
+  - name: frontlight
+    chip: metalio_frontlight
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [frontlight_cool, frontlight_warm]
+    dependencies:
+      brookesia_hal_metalio:
+        override_path: "${BOARD_PATH}/../../../components/metalio/brookesia_hal_metalio"
+      # BacklightIface plugin in board_devices_light.cpp (hal_interface headers through the adaptor).
+      espressif/brookesia_hal_adaptor:
+        version: "*"
+        override_path: "${BOARD_PATH}/../../../../brookesia_hal_adaptor"
+    config:
+      cool_device: frontlight_cool
+      warm_device: frontlight_warm
+      # Stock FL_OUTPUT_MAX_PERCENT 10: brightness 100 = 10 % duty.
+      max_output_permille: 100
+      ramp_step_ms: 5
+      default_warmth: 50
+
+  # Vibration motor TCA P03 (owner: light). Also provides the P14 BT reset discharge (3000 ms).
+  - name: vibrator
+    chip: metalio_vibrator
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander]
+    config:
+      tca_pin: 3
+      pulse_ms: 50
+      discharge_ms: 3000
+
+  # SC7A20H accelerometer (stock config.h SC7A20H_I2C_ADDR_DEFAULT/ALT); INT1 shares GPIO2 (io_expander).
+  - name: accel
+    chip: sc7a20h
+    type: custom
+    version: default
+    init_skip: true
+    depends_on: [io_expander]
+    config:
+      i2c_addr: 0x19
+      i2c_addr_alt: 0x18

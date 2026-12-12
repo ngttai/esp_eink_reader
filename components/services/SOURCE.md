@@ -1,0 +1,3 @@
+- `../reader_core`: copied from the project's reader-core spike (`task/reader-core`).
+- `../platform/net`: from the wifi-transfer spike (`task/wifi-transfer`); added stop and status functions.
+- `input/`: Telex Vietnamese input and NFC composition, copied from the ui-hybrid spike (`task/ui-hybrid`, Apache-2.0).

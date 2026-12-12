@@ -1,0 +1,14 @@
+menu "Metalio E-Ink 4 Plus board (brookesia_hal_metalio)"
+
+    config ESP_METALIO_POWER_S31_SLEEP_FIX
+        bool "ESP32-S31 light-sleep fixes (wrap pmu_sleep_start / rtc_clk_mpll_configure)"
+        depends on IDF_TARGET_ESP32S31
+        default y
+        help
+            Link-time wraps (-Wl,--wrap) around pmu_sleep_start() and rtc_clk_mpll_configure() so the board can
+            hand the PSRAM/MPLL clock over around light sleep on the ESP32-S31, as the stock firmware does
+            (Metalio-E-INK4-Plus v2.0.83, main/boards/common/power_policy/s31_sleep/s31_sleep.cc and
+            s31_sleep_sdk.cmake, MIT). The power feature provides the wrappers in src/board/power_s31_sleep.c;
+            until then a pass-through stub keeps the link working.
+
+endmenu

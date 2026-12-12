@@ -1,0 +1,11 @@
+build/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+components/gen_bmgr_codes/
+build.log.tmp
+__pycache__/
+*.pyc
+.claude/
+.mcp.json

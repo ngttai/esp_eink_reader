@@ -1,0 +1,50 @@
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_BOOT_INIT=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Display: EPD through brookesia_hal_epdiy; no esp_lcd panel from the adaptor.
+CONFIG_BROOKESIA_HAL_ADAPTOR_ENABLE_DISPLAY_DEVICE=n
+CONFIG_BROOKESIA_HAL_EPDIY_ENABLE_DISPLAY_DEVICE=y
+CONFIG_BROOKESIA_HAL_EPDIY_BOARD_METALIO_EINK4_PLUS=y
+CONFIG_BROOKESIA_HAL_EPDIY_ROTATION_PORTRAIT=y
+
+# Brookesia:Hal:Adaptor
+# --- core ---
+# System (also builds the Board Manager wrapper used by the EPD panel to init `io_expander`)
+CONFIG_BROOKESIA_HAL_ADAPTOR_ENABLE_SYSTEM_DEVICE=y
+# System:BoardInfo
+CONFIG_BROOKESIA_HAL_ADAPTOR_SYSTEM_ENABLE_BOARD_INFO_IMPL=y
+
+# Each feature appends its own block below; do not edit other blocks.
+# --- input ---
+# keys/touch are custom devices: no option needed (TouchIface plugin is registered by board_devices_input.cpp).
+# --- power ---
+# BatteryIface comes from the board HAL device `MetalioPower` (board_devices_power.cpp); the adaptor power device
+# (BQ27220 voltage-only snapshot, device name `bq27220_fuel_gauge`) stays off to avoid a second battery.
+CONFIG_BROOKESIA_HAL_ADAPTOR_ENABLE_POWER_DEVICE=n
+# S31 light-sleep bias workaround (power_s31_sleep.c) touches regi2c while the cache is off.
+CONFIG_ESP_REGI2C_CTRL_FUNC_IN_IRAM=y
+# --- storage ---
+# Storage:FileSystem through the adaptor (SD card `fs_sdcard`). No KeyValue: the adaptor NVS manager uses the
+# default `nvs` partition (stock Wi-Fi/settings at 0x9000) and may nvs_flash_erase() it. No LittleFS partition.
+CONFIG_BROOKESIA_HAL_ADAPTOR_ENABLE_STORAGE_DEVICE=y
+CONFIG_BROOKESIA_HAL_ADAPTOR_STORAGE_ENABLE_FILE_SYSTEM_IMPL=y
+CONFIG_BROOKESIA_HAL_ADAPTOR_STORAGE_FILE_SYSTEM_ENABLE_SDCARD=y
+CONFIG_BROOKESIA_HAL_ADAPTOR_STORAGE_ENABLE_KEY_VALUE_IMPL=n
+CONFIG_BROOKESIA_HAL_ADAPTOR_STORAGE_FILE_SYSTEM_ENABLE_LITTLEFS=n
+# FATFS: long file names on the heap (book titles), UTF-8 API.
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+# --- audio ---
+# bt_audio: UART1 + I2S driven directly by brookesia_hal_metalio (no Board Manager peripheral).
+# The adaptor audio device (esp_codec_dev) stays off: MetalioBtAudio publishes the codec interfaces.
+CONFIG_BROOKESIA_HAL_ADAPTOR_ENABLE_AUDIO_DEVICE=n
+# --- light ---
+# Nothing to set: LEDC support comes from the ledc_ctrl devices (gen-bmgr-config); BacklightIface is the
+# "MetalioFrontlight" device plugin in board_devices_light.cpp (no adaptor Display device).

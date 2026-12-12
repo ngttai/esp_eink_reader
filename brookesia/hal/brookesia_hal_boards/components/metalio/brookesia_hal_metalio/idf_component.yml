@@ -1,0 +1,6 @@
+version: "0.3.0"
+license: "Apache-2.0"
+description: Metalio E-Ink 4 Plus board glue for esp_board_manager custom devices (boot cleanup, shared I2C1 bus, TCA9555).
+dependencies:
+  espressif/esp_board_manager:
+    version: ">=0.5.15,<0.6"

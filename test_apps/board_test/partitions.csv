@@ -1,0 +1,11 @@
+# Metalio E-Ink 4 Plus: stock layout (stock_fw/README.md) with one factory app in the stock ota_0 slot.
+# nvs (0x9000) and model (0x10000) keep their stock offsets, so flashing bootloader + table + app does not
+# touch them. No otadata entry: the bootloader boots the factory app.
+# Name,      Type, SubType,  Offset,   Size
+nvs,         data, nvs,      0x9000,   16K
+phy_init,    data, phy,      0xf000,   4K
+model,       data, spiffs,   0x10000,  400K
+factory,     app,  factory,  0x80000,  5M
+resources,   data, spiffs,   0xa80000, 400K
+font_data,   data, 0x40,     0xae4000, 5M
+coredump,    data, coredump, 0xfe4000, 64K

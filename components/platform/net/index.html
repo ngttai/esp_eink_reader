@@ -1,0 +1,615 @@
+<!doctype html>
+<!-- esp_reader file manager. Features and wording follow the stock fileman.html (Metalio E-INK4-Plus v2.0.83, MIT,
+     (c) 2025 Shenzhen Xinzhi Future Technology Co., Ltd. and contributors), without its branding. -->
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>esp_reader</title>
+<style>
+:root{--bg:#f4f4f1;--card:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--accent:#1f6f4a;--accent-ink:#fff;--warn:#b3261e;--bar:#dcdcd6}
+:root[data-theme=night]{--bg:#141413;--card:#1e1e1c;--ink:#ecece8;--muted:#a3a39c;--line:#33332f;--accent:#5cc394;--accent-ink:#0d1f16;--warn:#ff8a80;--bar:#3a3a35}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto;padding:14px 16px 6px}
+header h1{flex:1;margin:0;font-size:20px;letter-spacing:.2px}
+.ibtn{min-width:40px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:20px;background:var(--card);cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:0 16px 140px}
+.pathcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px}
+#crumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:16px;overflow-wrap:anywhere}
+#crumb a{color:var(--accent);font-weight:600;text-decoration:none;padding:2px 2px}
+#crumb span.sep{color:var(--muted);padding:0 2px}
+.statusline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:6px;color:var(--muted);font-size:13px}
+details.hints{margin-top:10px;font-size:13px}
+details.hints summary{cursor:pointer;color:var(--muted)}
+.hintgrid{display:grid;gap:6px;margin:8px 0 2px}
+.hint{display:flex;gap:8px;align-items:center}
+.chip{display:inline-block;min-width:76px;padding:1px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-align:center}
+.hintpath{font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.autosw{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.switch{position:relative;width:46px;height:26px;border-radius:13px;border:0;background:var(--bar);cursor:pointer}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.switch[aria-checked=true]{background:var(--accent)}
+.switch[aria-checked=true]::after{left:23px}
+.autonote{margin:4px 0 0;color:var(--muted);font-size:13px}
+#list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 6px 8px 12px;border:0;border-bottom:1px solid var(--line);background:var(--card);text-align:left;cursor:pointer}
+.row:last-child{border-bottom:0}
+.row .ico{flex:none;width:24px;height:24px;color:var(--accent)}
+.row .main{flex:1;min-width:0}
+.row .name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.row .meta{display:block;color:var(--muted);font-size:12px}
+.row input[type=checkbox]{flex:none;width:20px;height:20px}
+.row .more{flex:none;width:40px;height:40px;border:0;border-radius:20px;background:transparent;font-size:20px;cursor:pointer}
+.empty{padding:36px 16px;text-align:center;color:var(--muted)}
+#msg{min-height:1.2em;margin:12px 2px;font-size:14px;white-space:pre-wrap}
+#msg.err{color:var(--warn)}
+.fabs{position:fixed;right:16px;bottom:16px;display:flex;gap:10px;align-items:center}
+.fab{height:52px;min-width:52px;padding:0 16px;border:0;border-radius:26px;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}
+.fab.light{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#selbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:center;padding:12px 16px;background:var(--card);border-top:1px solid var(--line)}
+#selbar span{flex:1;max-width:300px}
+.btn{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:var(--card);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{color:var(--warn)}
+.btn:disabled{opacity:.45;cursor:default}
+#sheet{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.38);z-index:10}
+#sheet[hidden],#selbar[hidden],.fab[hidden]{display:none}
+#card{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--card);border-radius:16px 16px 0 0;overflow:hidden}
+@media (min-width:600px){#sheet{align-items:center}#card{border-radius:16px}}
+.sh-title{margin:0;padding:18px 20px 12px;border-bottom:1px solid var(--line);font-size:17px;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.sh-body{flex:1;min-height:0;overflow-y:auto;padding:14px 20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sh-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 20px 16px;border-top:1px solid var(--line)}
+.sh-body input[type=text]{width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.act{display:block;width:100%;padding:14px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;cursor:pointer}
+.act:last-child{border-bottom:0}
+.act.danger{color:var(--warn)}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.opt small{display:block;color:var(--muted)}
+.job{padding:8px 0;border-bottom:1px solid var(--line)}
+.job:last-child{border-bottom:0}
+.job .jn{display:flex;justify-content:space-between;gap:8px}
+.job .jn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.job .js{flex:none;color:var(--muted);font-size:13px}
+.job .js.fail{color:var(--warn)}
+.job .jd{color:var(--muted);font-size:12px}
+.prog{height:6px;margin-top:6px;border-radius:3px;background:var(--bar);overflow:hidden}
+.prog div{height:100%;width:0;background:var(--accent)}
+.note{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>esp_reader</h1>
+  <button type="button" class="ibtn" id="lang"></button>
+  <button type="button" class="ibtn" id="theme"></button>
+</header>
+<main>
+  <div class="pathcard">
+    <nav id="crumb"></nav>
+    <div class="statusline"><span id="stat"></span><span id="storage"></span></div>
+    <details class="hints" open>
+      <summary data-t="hintTitle"></summary>
+      <div class="hintgrid">
+        <div class="hint"><span class="chip" data-t="books"></span><span class="hintpath">metalio/e-ink/books</span></div>
+        <div class="hint"><span class="chip" data-t="wallpapers"></span><span class="hintpath">metalio/e-ink/wallpaper</span></div>
+        <div class="hint"><span class="chip" data-t="fonts"></span><span class="hintpath">fonts</span></div>
+      </div>
+    </details>
+    <div class="autosw"><span data-t="autoClass"></span><button type="button" class="switch" id="autoclass" role="switch" aria-checked="true"></button></div>
+    <p class="autonote" data-t="autoNote"></p>
+  </div>
+  <div id="list"></div>
+  <p id="msg" role="status" aria-live="polite"></p>
+</main>
+<div id="selbar" hidden>
+  <span id="selcount"></span>
+  <button type="button" class="btn" id="sel-move" data-t="move"></button>
+  <button type="button" class="btn danger" id="sel-del" data-t="delete"></button>
+  <button type="button" class="btn" id="sel-done" data-t="done"></button>
+</div>
+<div class="fabs" id="fabs">
+  <button type="button" class="fab light" id="upchip" hidden></button>
+  <button type="button" class="fab light" id="select" data-t="select"></button>
+  <button type="button" class="fab light" id="refresh" aria-label="refresh">&#x21bb;</button>
+  <button type="button" class="fab" id="add" aria-label="add">+</button>
+</div>
+<div id="sheet" hidden><div id="card"></div></div>
+<input id="file" type="file" multiple hidden>
+<script>
+"use strict";
+const T = {
+  vi: {
+    books: "Sách", wallpapers: "Hình nền", fonts: "Phông", hintTitle: "Tệp phải nằm đúng thư mục thì máy mới đọc được",
+    autoClass: "Tự phân loại", autoNote: "Khi bật, máy nhận loại theo đuôi tệp và lưu vào đúng thư mục khi tải lên.",
+    root: "Thẻ nhớ", up: "Thư mục cha", loading: "Đang tải…", emptyDir: "Thư mục trống",
+    dirsFiles: (d, f) => d + " thư mục, " + f + " tệp", sdFree: (a, b) => "Thẻ SD còn " + a + " / " + b,
+    noCard: "Chưa có thẻ SD. Hãy cắm thẻ rồi làm mới.", sdFail: "Không đọc được dung lượng thẻ SD",
+    dirFail: "Không đọc được thư mục. Kiểm tra thẻ SD rồi làm mới.", dirMissing: "Không tìm thấy thư mục",
+    select: "Chọn", done: "Xong", selected: n => "Đã chọn " + n + " mục", move: "Chuyển", delete: "Xoá",
+    download: "Tải xuống", rename: "Đổi tên", moveTo: "Chuyển tới…", cancel: "Huỷ", ok: "OK", create: "Tạo",
+    uploadFiles: "Tải tệp lên", newFolder: "Thư mục mới", folderName: "Tên thư mục", newName: "Tên mới",
+    delAsk: n => "Xoá " + n + " mục? Mục đã xoá không khôi phục được.",
+    delPartial: "Một số mục không xoá được. Tệp có thể đang được dùng hoặc thẻ SD bị lỗi. Mục đã xoá không khôi phục được. Làm mới để kiểm tra.",
+    badName: "Tên có ký tự không hợp lệ (\\ / : * ? \" < > |), bắt đầu bằng \".wt-\" hoặc kết thúc bằng dấu chấm, dấu cách",
+    longName: "Tên dài quá 255 byte, hãy đặt ngắn hơn (chữ có dấu chiếm 2–3 byte)",
+    longPath: "Đường dẫn lưu quá dài, hãy chọn thư mục nông hơn",
+    exists: "Đã có mục cùng tên", createFail: "Tạo thất bại", renameFail: "Đổi tên thất bại", moveFail: "Chuyển thất bại",
+    moveSelf: "Không thể chuyển vào chính nó hoặc thư mục con", moveHere: "Chuyển tới đây", movePick: "Chọn thư mục đích",
+    opFail: "Thao tác chưa xong, hãy làm mới rồi thử lại",
+    saveTo: "Lưu vào: ", upTitle: n => "Tải lên (" + n + ")",
+    wait: "Đang chờ", sending: "Đang gửi", doneJob: "Xong", failed: "Thất bại", cancelled: "Đã huỷ", skipped: "Bỏ qua",
+    cancelRest: "Huỷ phần còn lại", clearDone: "Xoá lịch sử", close: "Đóng",
+    queueNote: "Tải lần lượt từng tệp. Giữ trang này mở cho tới khi xong.",
+    chipFmt: (a, b) => "Tải lên " + a + "/" + b,
+    noSpace: (s, q, f) => "Thẻ SD không đủ chỗ\nTệp đã chọn: " + s + ", đang chờ: " + q + ", còn trống: " + f + ".\nChưa tải tệp nào; hãy bớt tệp hoặc dọn chỗ.",
+    conflictTitle: "Đã có mục cùng tên", conflictAt: n => "Ở đây đã có · " + n,
+    keepBoth: "Giữ cả hai", keepBothNote: n => "Tệp mới lưu thành " + n,
+    replace: "Thay tệp cũ", replaceNote: "Tệp mới lưu xong mới thay tệp cũ", replaceDir: "Không thay được: tên này là một thư mục",
+    skip: "Bỏ qua", skipNote: "Giữ tệp trên máy, không tải tệp này lên",
+    applyRest: n => "Áp dụng cho " + n + " tệp trùng tên còn lại", next: "Tiếp tục", cancelAdd: "Huỷ lần thêm này",
+    e0: "Mất kết nối. Đã xoá tệp chưa hoàn tất; tệp gốc vẫn được giữ.",
+    e400: "Tên tệp, đường dẫn hoặc kích thước không hợp lệ", e404: "Không tìm thấy thư mục",
+    e408: "Tải lên quá chậm nên đã dừng. Tệp gốc vẫn được giữ.", e411: "Kích thước tệp không hợp lệ (tệp rỗng)",
+    e503: "Chưa có thẻ SD. Hãy cắm thẻ rồi thử lại.", e507: "Thẻ SD đã đầy. Tệp gốc vẫn được giữ.",
+    e500: "Ghi thẻ SD thất bại. Tệp gốc vẫn được giữ. Kiểm tra thẻ rồi thử lại.",
+    noConnect: "Không nối được với máy. Hãy kiểm tra đã nối vào điểm phát hoặc đúng mạng Wi-Fi ở trang Gửi tệp."
+  },
+  en: {
+    books: "Books", wallpapers: "Wallpapers", fonts: "Fonts", hintTitle: "Files must be in these folders for the device to find them",
+    autoClass: "Auto sort", autoNote: "When on, uploads are saved to the right folder by their file type.",
+    root: "Card", up: "Parent folder", loading: "Loading…", emptyDir: "This folder is empty",
+    dirsFiles: (d, f) => d + " folders, " + f + " files", sdFree: (a, b) => "SD card: " + a + " free of " + b,
+    noCard: "No SD card. Insert one, then refresh.", sdFail: "Cannot read the SD card size",
+    dirFail: "Cannot read the folder. Check the SD card, then refresh.", dirMissing: "Folder not found",
+    select: "Select", done: "Done", selected: n => n + " selected", move: "Move", delete: "Delete",
+    download: "Download", rename: "Rename", moveTo: "Move to…", cancel: "Cancel", ok: "OK", create: "Create",
+    uploadFiles: "Upload files", newFolder: "New folder", folderName: "Folder name", newName: "New name",
+    delAsk: n => "Delete " + n + " items? Deleted items cannot be recovered.",
+    delPartial: "Some items could not be deleted. A file may be in use or the SD card has errors. Deleted items cannot be recovered. Refresh to check.",
+    badName: "The name has an invalid character (\\ / : * ? \" < > |), starts with \".wt-\" or ends with a dot or space",
+    longName: "The name is longer than 255 bytes; use a shorter one",
+    longPath: "The save path is too long; choose a shallower folder",
+    exists: "An item with that name exists", createFail: "Could not create", renameFail: "Rename failed", moveFail: "Move failed",
+    moveSelf: "Cannot move a folder into itself or a subfolder", moveHere: "Move here", movePick: "Choose the destination",
+    opFail: "The action did not finish; refresh and try again",
+    saveTo: "Save to: ", upTitle: n => "Uploads (" + n + ")",
+    wait: "Waiting", sending: "Sending", doneJob: "Done", failed: "Failed", cancelled: "Cancelled", skipped: "Skipped",
+    cancelRest: "Cancel the rest", clearDone: "Clear history", close: "Close",
+    queueNote: "Files are sent one at a time. Keep this page open until they finish.",
+    chipFmt: (a, b) => "Upload " + a + "/" + b,
+    noSpace: (s, q, f) => "Not enough space on the SD card\nSelected: " + s + ", queued: " + q + ", free: " + f + ".\nNothing was uploaded; choose fewer files or free some space.",
+    conflictTitle: "Same name", conflictAt: n => "Already here · " + n,
+    keepBoth: "Keep both", keepBothNote: n => "The new file is saved as " + n,
+    replace: "Replace", replaceNote: "The old file is replaced once the new one is saved", replaceDir: "Cannot replace: that name is a folder",
+    skip: "Skip", skipNote: "Keep the file on the device; do not upload this one",
+    applyRest: n => "Also for the " + n + " other files with the same name", next: "Continue", cancelAdd: "Cancel this upload",
+    e0: "Connection lost. The unfinished file was removed; the original is kept.",
+    e400: "The file name, path or size is not valid", e404: "Folder not found",
+    e408: "The upload was too slow and stopped. The original is kept.", e411: "The file size is not valid (empty file)",
+    e503: "No SD card. Insert one and try again.", e507: "The SD card is full. The original is kept.",
+    e500: "Writing the SD card failed. The original is kept. Check the card and try again.",
+    noConnect: "Cannot reach the device. Check that you joined its hotspot or the Wi-Fi network shown on its Transfer page."
+  }
+};
+const $ = id => document.getElementById(id);
+const enc = encodeURIComponent;
+const H = {"X-WT": "1"}; // the server refuses changes without it (CSRF)
+const MARGIN_DEFAULT = 262144;
+const CLASS_DIR = { // folders esp_reader reads (books.cpp, apps.cpp wallpapers, reader.cpp card fonts)
+  epub: "/metalio/e-ink/books", txt: "/metalio/e-ink/books",
+  png: "/metalio/e-ink/wallpaper", jpg: "/metalio/e-ink/wallpaper", jpeg: "/metalio/e-ink/wallpaper",
+  ttf: "/fonts"
+};
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+let lang = store("esp-lang") || ((navigator.language || "").toLowerCase().startsWith("vi") ? "vi" : "en");
+if (!T[lang]) lang = "vi";
+let theme = store("esp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+let autoClass = store("esp-autoclass") !== "0";
+const t = (k, ...a) => { const v = T[lang][k]; return typeof v === "function" ? v(...a) : v; };
+
+let path = new URLSearchParams(location.search).get("path") || "/";
+let items = [], info = null, selectMode = false;
+const selected = new Set();
+const queue = []; let seq = 0, pumping = false, current = null;
+
+const ICON_DIR = '<svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M3 7.2c0-1 .8-1.8 1.8-1.8h4.1L11 7.4h8.2c1 0 1.8.8 1.8 1.8v8.2c0 1-.8 1.8-1.8 1.8H4.8c-1 0-1.8-.8-1.8-1.8V7.2z"/></svg>';
+const ICON_FILE = '<svg class="ico" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg>';
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c])); }
+function size(b) {
+  if (b >= 1073741824) return (b / 1073741824).toFixed(1) + " GB";
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB";
+  if (b >= 1024) return Math.round(b / 1024) + " KB";
+  return b + " B";
+}
+const joinPath = (dir, name) => (dir.endsWith("/") ? dir : dir + "/") + name;
+const parentOf = p => p.replace(/\/[^/]+$/, "") || "/";
+const baseOf = p => p.slice(p.lastIndexOf("/") + 1);
+const bytes = s => new TextEncoder().encode(s).length;
+function nameProblem(name, dir) {
+  if (!name || /[\\/:*?"<>|\x00-\x1f\x7f]/.test(name) || /[. ]$/.test(name) || name === "." || name === ".." ||
+      name.toLowerCase().startsWith(".wt-") || /~\d+(\.|$)/.test(name)) return t("badName");
+  if (bytes(name) > 255) return t("longName");
+  if (dir !== undefined && bytes(joinPath(dir, name)) > 500) return t("longPath");
+  return "";
+}
+function say(text, err) { const m = $("msg"); m.textContent = text || ""; m.className = err ? "err" : ""; }
+function errText(status, kind) {
+  if (status === 409) return t("exists");
+  if (status === 500) return kind === "rm" ? t("delPartial") : kind === "mv" ? t("moveFail") : kind === "mkdir" ? t("createFail") : t("e500");
+  const k = "e" + status;
+  return T[lang][k] ? t(k) : status === 0 ? t("noConnect") : t("opFail") + " (" + status + ")";
+}
+async function post(url, kind) {
+  let r;
+  try { r = await fetch(url, {method: "POST", headers: H}); } catch (e) { throw new Error(t("noConnect")); }
+  if (!r.ok) throw new Error(errText(r.status, kind));
+}
+async function statPath(p) {
+  const r = await fetch("/api/stat?path=" + enc(p));
+  if (!r.ok) throw new Error(errText(r.status));
+  return r.json();
+}
+
+// ---------------------------------------------------------------- page text, theme, language
+function applyText() {
+  document.documentElement.lang = lang;
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  $("lang").textContent = lang === "vi" ? "EN" : "VI";
+  $("theme").textContent = theme === "night" ? "☀" : "☾";
+  $("autoclass").setAttribute("aria-checked", autoClass ? "true" : "false");
+  $("autoclass").setAttribute("aria-label", t("autoClass"));
+  render(); updateChip();
+}
+$("lang").onclick = () => { lang = lang === "vi" ? "en" : "vi"; store("esp-lang", lang); applyText(); };
+$("theme").onclick = () => { theme = theme === "night" ? "day" : "night"; store("esp-theme", theme); applyText(); };
+$("autoclass").onclick = () => { autoClass = !autoClass; store("esp-autoclass", autoClass ? "1" : "0"); applyText(); };
+
+// ---------------------------------------------------------------- listing
+async function loadInfo() {
+  try {
+    const r = await fetch("/api/info");
+    if (r.status === 503) { info = null; $("storage").textContent = t("noCard"); return; }
+    info = await r.json();
+    $("storage").textContent = t("sdFree", size(info.free), size(info.total));
+  } catch (e) { info = null; $("storage").textContent = t("sdFail"); }
+}
+let loading = null;
+async function load() {
+  const my = loading = {};
+  history.replaceState(null, "", path === "/" ? location.pathname : "?path=" + enc(path));
+  $("list").innerHTML = '<div class="empty">' + esc(t("loading")) + "</div>";
+  loadInfo();
+  let r;
+  try { r = await fetch("/api/list?path=" + enc(path)); } catch (e) { if (my === loading) { items = null; say(t("noConnect"), true); render(); } return; }
+  if (my !== loading) return;
+  if (!r.ok) {
+    items = null;
+    say(r.status === 404 ? t("dirMissing") : r.status === 503 ? t("noCard") : t("dirFail"), true);
+    if (r.status === 404 && path !== "/") { path = parentOf(path); load(); return; }
+    render(); return;
+  }
+  items = await r.json();
+  items.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"}));
+  selected.clear();
+  render();
+}
+function render() {
+  const crumb = $("crumb");
+  const parts = path.split("/").filter(Boolean);
+  let html = '<a href="#" data-go="/">' + esc(t("root")) + "</a>";
+  let acc = "";
+  parts.forEach(p => { acc += "/" + p; html += '<span class="sep">›</span><a href="#" data-go="' + esc(acc) + '">' + esc(p) + "</a>"; });
+  crumb.innerHTML = html;
+  crumb.querySelectorAll("a").forEach(a => { a.onclick = e => { e.preventDefault(); go(a.dataset.go); }; });
+  const list = $("list");
+  if (!items) { list.innerHTML = ""; $("stat").textContent = ""; return; }
+  const dirs = items.filter(i => i.dir).length;
+  $("stat").textContent = t("dirsFiles", dirs, items.length - dirs);
+  let rows = "";
+  if (path !== "/") rows += '<div class="row" data-up="1">' + '<span class="ico">↑</span><span class="main"><span class="name">' + esc(t("up")) + "</span></span></div>";
+  items.forEach((it, i) => {
+    const p = joinPath(path, it.name);
+    rows += '<div class="row" data-i="' + i + '">' +
+      (selectMode ? '<input type="checkbox" tabindex="-1"' + (selected.has(p) ? " checked" : "") + ">" : "") +
+      (it.dir ? ICON_DIR : ICON_FILE) +
+      '<span class="main"><span class="name">' + esc(it.name) + '</span><span class="meta">' + (it.dir ? "" : size(it.size)) + "</span></span>" +
+      (selectMode ? "" : '<button type="button" class="more" data-m="' + i + '" aria-label="more">⋯</button>') + "</div>";
+  });
+  if (!items.length) rows += '<div class="empty">' + esc(t("emptyDir")) + "</div>";
+  list.innerHTML = rows;
+  list.querySelectorAll(".row").forEach(row => {
+    row.onclick = e => {
+      if (row.dataset.up) { go(parentOf(path)); return; }
+      const it = items[+row.dataset.i];
+      const p = joinPath(path, it.name);
+      if (e.target.dataset.m !== undefined) { actions(it); return; }
+      if (selectMode) { selected.has(p) ? selected.delete(p) : selected.add(p); render(); return; }
+      if (it.dir) go(p); else actions(it);
+    };
+  });
+  $("selbar").hidden = !selectMode;
+  $("fabs").style.bottom = selectMode ? "80px" : "16px";
+  $("selcount").textContent = t("selected", selected.size);
+  $("sel-move").disabled = $("sel-del").disabled = selected.size === 0;
+  $("select").textContent = selectMode ? t("done") : t("select");
+}
+function go(p) { path = p; say(""); load(); }
+$("refresh").onclick = () => { say(""); load(); };
+$("select").onclick = () => { selectMode = !selectMode; selected.clear(); render(); };
+$("sel-done").onclick = () => { selectMode = false; selected.clear(); render(); };
+$("sel-del").onclick = () => removeItems([...selected]);
+$("sel-move").onclick = () => pickFolder([...selected]);
+
+// ---------------------------------------------------------------- sheets
+function sheet(title, body, buttons) {
+  const card = $("card");
+  card.innerHTML = (title ? '<h2 class="sh-title">' + esc(title) + "</h2>" : "") + '<div class="sh-body"></div>' +
+    (buttons && buttons.length ? '<div class="sh-foot"></div>' : "");
+  const b = card.querySelector(".sh-body");
+  if (typeof body === "string") b.textContent = body; else if (body) b.appendChild(body);
+  if (buttons && buttons.length) {
+    const foot = card.querySelector(".sh-foot");
+    buttons.forEach(([label, cls, fn]) => {
+      const el = document.createElement("button");
+      el.type = "button"; el.className = "btn " + (cls || ""); el.textContent = label;
+      el.onclick = () => fn(el);
+      foot.appendChild(el);
+    });
+  }
+  $("sheet").hidden = false;
+  return b;
+}
+function closeSheet() { queueOpen = false; $("sheet").hidden = true; $("card").innerHTML = ""; }
+$("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(); };
+function actionList(title, acts) {
+  const box = document.createElement("div");
+  acts.forEach(([label, fn, danger]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "act" + (danger ? " danger" : ""); b.textContent = label;
+    b.onclick = () => { closeSheet(); fn(); };
+    box.appendChild(b);
+  });
+  sheet(title, box, [[t("cancel"), "", closeSheet]]);
+}
+function askName(title, initial, okLabel, done) {
+  const box = document.createElement("div");
+  const input = document.createElement("input");
+  input.type = "text"; input.value = initial; input.autocomplete = "off"; input.spellcheck = false;
+  const err = document.createElement("p"); err.className = "note"; err.style.color = "var(--warn)";
+  box.append(input, err);
+  const submit = async btn => {
+    const name = input.value.trim();
+    const bad = nameProblem(name, path);
+    if (bad) { err.textContent = bad; return; }
+    btn.disabled = true;
+    try { await done(name); closeSheet(); load(); } catch (e) { err.textContent = e.message; btn.disabled = false; }
+  };
+  sheet(title, box, [[t("cancel"), "", closeSheet], [okLabel, "primary", submit]]);
+  input.onkeydown = e => { if (e.key === "Enter") submit($("card").querySelector(".btn.primary")); };
+  input.focus();
+  const dot = initial.lastIndexOf(".");
+  input.setSelectionRange(0, dot > 0 ? dot : initial.length);
+}
+
+// ---------------------------------------------------------------- item actions
+function actions(it) {
+  const p = joinPath(path, it.name);
+  const acts = [];
+  if (!it.dir) acts.push([t("download"), () => { location.href = "/dl?path=" + enc(p); }]);
+  acts.push([t("rename"), () => askName(t("rename"), it.name, t("ok"), name =>
+    post("/api/mv?from=" + enc(p) + "&to=" + enc(joinPath(path, name)), "mv"))]);
+  acts.push([t("moveTo"), () => pickFolder([p])]);
+  acts.push([t("delete"), () => removeItems([p]), true]);
+  actionList(it.name, acts);
+}
+$("add").onclick = () => actionList("", [
+  [t("uploadFiles"), () => { $("file").value = ""; $("file").click(); }],
+  [t("newFolder"), () => askName(t("newFolder"), "", t("create"), name => post("/api/mkdir?path=" + enc(joinPath(path, name)), "mkdir"))]
+]);
+function removeItems(paths) {
+  if (!paths.length) return;
+  sheet(t("delete"), t("delAsk", paths.length), [[t("cancel"), "", closeSheet], [t("delete"), "primary", async btn => {
+    btn.disabled = true;
+    let fail = "";
+    for (const p of paths) { try { await post("/api/rm?path=" + enc(p), "rm"); } catch (e) { fail = e.message; } }
+    closeSheet(); selectMode = false; selected.clear();
+    say(fail, !!fail); load();
+  }]]);
+}
+// Folder picker for a move: browse folders, then move every chosen item into the one shown.
+async function pickFolder(paths, at) {
+  if (!paths.length) return;
+  at = at || path;
+  const box = document.createElement("div");
+  box.innerHTML = '<p class="note">' + esc(t("movePick")) + "</p><p><b>" + esc(at === "/" ? t("root") : at) + "</b></p>";
+  let dirs = [];
+  try { const r = await fetch("/api/list?path=" + enc(at)); if (r.ok) dirs = (await r.json()).filter(i => i.dir); } catch (e) {}
+  dirs.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+  const opts = at === "/" ? [] : [["↑ " + t("up"), parentOf(at)]];
+  dirs.forEach(d => { const p = joinPath(at, d.name); if (!paths.includes(p)) opts.push(["📁 " + d.name, p]); });
+  opts.forEach(([label, p]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "act"; b.textContent = label;
+    b.onclick = () => pickFolder(paths, p);
+    box.appendChild(b);
+  });
+  sheet(t("moveTo"), box, [[t("cancel"), "", closeSheet], [t("moveHere"), "primary", async btn => {
+    btn.disabled = true;
+    let fail = "";
+    for (const p of paths) {
+      if (parentOf(p) === at) continue;
+      if ((at + "/").toLowerCase().startsWith(p.toLowerCase() + "/")) { fail = t("moveSelf"); continue; }
+      try { await post("/api/mv?from=" + enc(p) + "&to=" + enc(joinPath(at, baseOf(p))), "mv"); } catch (e) { fail = baseOf(p) + ": " + e.message; }
+    }
+    closeSheet(); selectMode = false; selected.clear();
+    say(fail, !!fail); load();
+  }]]);
+}
+
+// ---------------------------------------------------------------- uploads
+function classDest(name) {
+  const i = name.lastIndexOf(".");
+  return i > 0 ? CLASS_DIR[name.slice(i + 1).toLowerCase()] || "" : "";
+}
+function freeName(dir, name, taken) {
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
+  return async () => {
+    for (let n = 1; n < 1000; ++n) {
+      const cand = stem + " (" + n + ")" + ext;
+      const p = joinPath(dir, cand).toLowerCase();
+      if (taken.has(p)) continue;
+      const st = await statPath(joinPath(dir, cand));
+      if (!st.exists) return cand;
+    }
+    return "";
+  };
+}
+$("file").onchange = () => { const files = [...$("file").files]; $("file").value = ""; if (files.length) enqueue(files); };
+async function enqueue(files) {
+  say("");
+  const pendingBytes = queue.filter(j => j.status === "wait" || j.status === "up").reduce((s, j) => s + j.file.size, 0);
+  const newBytes = files.reduce((s, f) => s + f.size, 0);
+  await loadInfo();
+  if (!info) { say(t("noConnect"), true); return; }
+  const margin = info.margin || MARGIN_DEFAULT;
+  if (pendingBytes + newBytes + margin > info.free) {
+    sheet(t("uploadFiles"), t("noSpace", size(newBytes), size(pendingBytes), size(info.free)), [[t("ok"), "primary", closeSheet]]);
+    return;
+  }
+  const taken = new Set(queue.filter(j => j.status === "wait" || j.status === "up").map(j => joinPath(j.dest, j.name).toLowerCase()));
+  const jobs = [], conflicts = [];
+  for (const f of files) {
+    const dest = (autoClass && classDest(f.name)) || path;
+    const job = {id: ++seq, file: f, dest, name: f.name, overwrite: false, status: "wait", sent: 0, error: ""};
+    const bad = nameProblem(f.name, dest) || (f.size === 0 ? t("e411") : "");
+    if (bad) { job.status = "fail"; job.error = bad; jobs.push(job); continue; }
+    const key = joinPath(dest, f.name).toLowerCase();
+    let st = {exists: false};
+    try { st = await statPath(joinPath(dest, f.name)); } catch (e) { say(e.message, true); return; }
+    if (st.exists || taken.has(key)) conflicts.push({job, isDir: !!st.dir});
+    taken.add(key);
+    jobs.push(job);
+  }
+  if (conflicts.length) {
+    const ok = await resolveConflicts(conflicts, taken);
+    if (!ok) return;
+  }
+  jobs.forEach(j => queue.push(j));
+  updateChip(); pump();
+}
+// One dialog per same-name file: keep both (a free "name (n).ext"), replace, or skip; optionally for all the rest.
+function resolveConflicts(conflicts, taken) {
+  return new Promise(resolve => {
+    let i = 0, choice = "keep", all = false;
+    const step = async () => {
+      while (i < conflicts.length && all) { await applyChoice(conflicts[i], choice, taken); i++; }
+      if (i >= conflicts.length) { closeSheet(); resolve(true); return; }
+      const c = conflicts[i];
+      const newName = await freeName(c.job.dest, c.job.name, taken)();
+      const box = document.createElement("div");
+      const left = conflicts.length - i - 1;
+      const canReplace = !c.isDir;
+      if (!canReplace && choice === "replace") choice = "keep";
+      box.innerHTML = '<p>' + esc(t("conflictAt", c.job.name)) + '</p><p class="note">' + esc(t("saveTo") + c.job.dest) + "</p>" +
+        opt("keep", t("keepBoth"), t("keepBothNote", newName), true) +
+        opt("replace", t("replace"), canReplace ? t("replaceNote") : t("replaceDir"), canReplace) +
+        opt("skip", t("skip"), t("skipNote"), true) +
+        (left > 0 ? '<label class="opt"><input type="checkbox" id="c-all"><span>' + esc(t("applyRest", left)) + "</span></label>" : "");
+      box.querySelectorAll("input[name=c]").forEach(r => { r.checked = r.value === choice; r.onchange = () => { choice = r.value; }; });
+      sheet(t("conflictTitle"), box, [[t("cancelAdd"), "", () => { closeSheet(); resolve(false); }], [t("next"), "primary", async btn => {
+        btn.disabled = true;
+        all = !!(box.querySelector("#c-all") || {}).checked;
+        await applyChoice(c, choice, taken, newName);
+        i++; step();
+      }]]);
+    };
+    step();
+  });
+  function opt(v, label, note, enabled) {
+    return '<label class="opt"><input type="radio" name="c" value="' + v + '"' + (enabled ? "" : " disabled") + "><span>" + esc(label) + "<small>" + esc(note) + "</small></span></label>";
+  }
+}
+async function applyChoice(c, choice, taken, knownName) {
+  if (choice === "replace" && !c.isDir) { c.job.overwrite = true; return; }
+  if (choice === "skip") { c.job.status = "skip"; return; }
+  const name = knownName || await freeName(c.job.dest, c.job.name, taken)();
+  if (!name) { c.job.status = "fail"; c.job.error = t("exists"); return; }
+  c.job.name = name; taken.add(joinPath(c.job.dest, name).toLowerCase());
+}
+function pump() {
+  if (pumping) return;
+  const job = queue.find(j => j.status === "wait");
+  if (!job) { updateChip(); return; }
+  pumping = true; current = job; job.status = "up";
+  const x = new XMLHttpRequest();
+  job.xhr = x;
+  x.open("PUT", "/up?path=" + enc(joinPath(job.dest, job.name)) + (job.overwrite ? "&overwrite=1" : "") + "&mkdirs=1");
+  x.setRequestHeader("X-WT", "1");
+  x.upload.onprogress = e => { if (e.lengthComputable) { job.sent = e.loaded; updateJob(job); } };
+  const finish = (status, error) => {
+    job.status = status; job.error = error || ""; job.xhr = null; current = null; pumping = false;
+    if (status === "done" && (job.dest === path || parentOf(job.dest) === path)) load();
+    if (status === "done") loadInfo();
+    updateChip(); updateJob(job); pump();
+  };
+  x.onload = () => x.status === 200 ? finish("done") : finish("fail", errText(x.status, "up"));
+  x.onerror = () => finish("fail", t("e0"));
+  x.onabort = () => finish("cancel");
+  x.send(job.file);
+  updateChip(); updateJob(job);
+}
+function counts() {
+  const live = queue.filter(j => j.status !== "skip");
+  return {done: live.filter(j => j.status === "done").length, total: live.length,
+          active: live.some(j => j.status === "wait" || j.status === "up"), failed: live.some(j => j.status === "fail")};
+}
+function updateChip() {
+  const c = counts(), chip = $("upchip");
+  chip.hidden = !queue.length;
+  chip.textContent = t("chipFmt", c.done, c.total) + (c.failed ? " !" : "");
+  if (queueOpen) showQueue();
+}
+let queueOpen = false;
+$("upchip").onclick = showQueue;
+function jobHtml(j) {
+  const label = {wait: t("wait"), up: t("sending"), done: t("doneJob"), fail: t("failed"), cancel: t("cancelled"), skip: t("skipped")}[j.status];
+  const pct = j.status === "done" ? 100 : j.file.size ? Math.round(100 * j.sent / j.file.size) : 0;
+  return '<div class="job" id="job' + j.id + '"><div class="jn"><b>' + esc(j.name) + '</b><span class="js' + (j.status === "fail" ? " fail" : "") + '">' +
+    esc(label + (j.status === "up" ? " " + pct + "%" : "")) + "</span></div>" +
+    '<div class="jd">' + esc(size(j.file.size) + " · " + t("saveTo") + j.dest) + "</div>" +
+    (j.status === "up" || j.status === "done" ? '<div class="prog"><div style="width:' + pct + '%"></div></div>' : "") +
+    (j.error ? '<div class="jd" style="color:var(--warn)">' + esc(j.error) + "</div>" : "") + "</div>";
+}
+function updateJob(j) {
+  if (!queueOpen) { updateChipOnly(); return; }
+  const el = document.getElementById("job" + j.id);
+  if (el) el.outerHTML = jobHtml(j);
+}
+function updateChipOnly() { const c = counts(); $("upchip").textContent = t("chipFmt", c.done, c.total) + (c.failed ? " !" : ""); }
+function showQueue() {
+  queueOpen = true;
+  const box = document.createElement("div");
+  box.innerHTML = '<p class="note">' + esc(t("queueNote")) + "</p>" + queue.slice().reverse().map(jobHtml).join("");
+  const c = counts();
+  sheet(t("upTitle", c.total), box, [
+    [t("cancelRest"), "danger", () => {
+      queue.forEach(j => { if (j.status === "wait") j.status = "cancel"; });
+      if (current && current.xhr) current.xhr.abort();
+      updateChip();
+    }],
+    [t("clearDone"), "", () => {
+      for (let i = queue.length - 1; i >= 0; --i) if (!["wait", "up"].includes(queue[i].status)) queue.splice(i, 1);
+      updateChip();
+    }],
+    [t("close"), "primary", () => { queueOpen = false; closeSheet(); }]
+  ]);
+  box.parentElement.parentElement.querySelector(".btn.danger").disabled = !c.active;
+}
+window.addEventListener("beforeunload", e => { if (counts().active) { e.preventDefault(); e.returnValue = ""; } });
+
+applyText();
+load();
+</script>
+</body></html>

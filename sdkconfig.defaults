@@ -1,0 +1,109 @@
+# Project defaults. sdkconfig is not kept in git: on a fresh checkout run
+#   idf.py gen-bmgr-config -b metalio_eink4_plus
+# first; it adds the board options (SD card, LEDC, I2C) from the board manager.
+# These defaults plus that step give the same sdkconfig as the shipped build.
+CONFIG_IDF_TARGET="esp32s31"
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_BOOT_INIT=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_BROOKESIA_HAL_EPDIY_ENABLE_DISPLAY_DEVICE=y
+CONFIG_BROOKESIA_HAL_EPDIY_ROTATION_PORTRAIT=y
+
+CONFIG_APP_PROJECT_VER="0.2.0"
+CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=n
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_CXX_EXCEPTIONS=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=32768
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=3072
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=16
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+
+# Power management as the stock (sdkconfig.defaults.esp32s31): the app sets 320 MHz max / 160 MHz idle
+# (dynamic frequency, no automatic light sleep) and holds 320 MHz during refreshes and input.
+CONFIG_PM_ENABLE=y
+
+# Stock GC16 policy: 24 partial refreshes (and 60 s, in the driver)
+CONFIG_BROOKESIA_HAL_EPDIY_FULL_REFRESH_INTERVAL=24
+
+# LVGL: 8-bit gray, no default theme
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_CLIB_STRING=y
+CONFIG_LV_USE_CLIB_SPRINTF=y
+CONFIG_LV_DEF_REFR_PERIOD=20
+CONFIG_LV_USE_TINY_TTF=y
+CONFIG_LV_USE_QRCODE=y
+CONFIG_LV_USE_THEME_DEFAULT=n
+CONFIG_LV_USE_THEME_SIMPLE=n
+CONFIG_LV_USE_THEME_MONO=n
+CONFIG_LV_BUILD_EXAMPLES=n
+
+# FAT long UTF-8 names (Vietnamese titles). FatFs has no exFAT: FAT32 cards only.
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=255
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+
+# Wi-Fi without NVS calibration data; web file manager
+CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n
+CONFIG_HTTPD_MAX_URI_LEN=2048
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
+CONFIG_LWIP_TCP_WND_DEFAULT=16384
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=32
+
+# Internal RAM: Wi-Fi buffers as the wifi-transfer spike, Wi-Fi code in flash (measured: defaults left 4 KB free)
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_STATIC_TX_BUFFER=y
+CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_RX_BA_WIN=6
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_ESP_WIFI_SLP_IRAM_OPT=n
+
+# HTTPS for the weather request; TLS buffers in PSRAM
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+
+# Book covers and pictures
+CONFIG_LV_USE_LODEPNG=y
+CONFIG_LV_USE_TJPGD=y
+
+# USB drive (Transfer > USB), as the stock: TinyUSB mass storage on the S31 USB OTG HS port. esp_tinyusb only
+# drives USB; the FAT stays with the board storage module (the library's own FAT mounting is off).
+CONFIG_TINYUSB_MSC_ENABLED=y
+CONFIG_TINYUSB_MSC_BUFSIZE=8192
+# CONFIG_TINYUSB_CDC_ENABLED is not set
+CONFIG_TINYUSB_DESC_MANUFACTURER_STRING="Metalio"
+CONFIG_TINYUSB_DESC_PRODUCT_STRING="Metalio Ink SD"
+CONFIG_TINYUSB_DESC_MSC_STRING="Metalio MSC"
+
+# Update from the card (Settings > Device > Update): a new app is confirmed by the app once Home is up;
+# a reset before that rolls back to the previous app.
+CONFIG_BOOTLOADER_APP_ROLLBACK=y
+CONFIG_BOOTLOADER_APP_ROLLBACK_CONFIRM_BY_APP=y
+
+# Ask AI: Xiaozhi voice chat (components/esp_xiaozhi, from the Claw4 phone). The OTA URL and the
+# language as the Claw4; the clock stays ours (NTP); the audio task is made at run time with its stack in PSRAM.
+CONFIG_XIAOZHI_OTA_URL="https://api.tenclass.net/xiaozhi/ota/"
+CONFIG_XIAOZHI_LANGUAGE="vi-VN"
+# a server request ends within 10 s, so leaving the page never waits long
+CONFIG_XIAOZHI_INFO_TIMEOUT_MS=10000
+CONFIG_XIAOZHI_SYNC_SYSTEM_TIME_FROM_SERVER=n
+CONFIG_XIAOZHI_AUDIO_TASK_ALLOC_DYNAMIC=y
+CONFIG_XIAOZHI_STACK_IN_PSRAM=y
+
+# Task list for the RAM diagnostics (console `mem`, platform/device/diag.cpp)
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
